@@ -5,49 +5,43 @@
 > [!NOTE]
 > Learn about our history and ethos on our forum: https://lostcity.rs/t/faq-what-is-lost-city/16
 
-This is a higher-level repository that links our other projects. You'll notice it's like home-rolled submodules (without commit references).  
-Github won't include submodules in web downloads, and we have a lot of users who end up clicking download zip.
+This fork of [LostCityRS/Server](https://github.com/LostCityRS/Server) runs a Lost City world as a self-contained Docker image. The image clones and builds the engine, content and web client at pinned commits, so a host only needs the image, a compose file and a folder for save data.
 
-## Getting Started
+## How it runs
 
-1. Install [Git](https://git-scm.com/) and [Node.js 24 or newer](https://nodejs.org/). The default options are fine.
-2. Download this repo and extract it somewhere on your computer. On GitHub that's **Code > Download ZIP**.
-3. Run the start script in the folder you extracted:
-    - **Windows:** double-click `start.bat`.
-    - **macOS and Linux:** open a terminal in the folder and run `./start.sh`.
-4. Choose a version of the game. If you aren't sure, pick the recommended one.
-5. A setup page opens in your browser. Choose who the world is for, then press **Save and start world**.
-6. Press **Play** when the page says your world is ready.
+- `Dockerfile` clones [Engine-TS](https://github.com/LostCityRS/Engine-TS), [Content](https://github.com/LostCityRS/Content) and [Client-TS](https://github.com/LostCityRS/Client-TS) at the commits in its `*_REF` arguments, applies `patches/<project>/*.patch`, builds the web client and packs the game cache.
+- `config/world.json` is the world config baked into the image. Its `engine.revision` must match the pinned revision.
+- `docker/entrypoint.sh` starts the container: it applies any new database migrations, then runs the engine.
+- `/opt/lostcity/save` holds the only state, `db.sqlite` and `players/`. Mount it from the host.
 
-Keep the terminal window open while you play. Press `ctrl + c` in it to stop the world and go back to the menu.
+## Running it
 
-## Coming back
+`.github/workflows/image.yml` builds the image and pushes it to `ghcr.io/samjwitt/server` on every change to `main` that touches the image.
 
-Run the start script again and choose **Play**. The same menu can also change your settings, download updates and switch versions.
-
-Before an update or a version change, your characters and settings are backed up to the `backups` folder.  
-Changing version copies them to the new version, and each version's own copy stays in the `versions` folder.
-
-## Optional tools
-
-You don't need these to play in your browser.
-
-- [Java](https://adoptium.net): only to run or build the Java client.
-- [Bun](https://bun.sh): only to build the web client from source.
-
-## Common issues
-
-- **A port is already in use:** another program is using the web port (80 on Windows and macOS, 8888 on Linux). Choose **Change settings** and pick a different web port, such as 8888.
-- **An update fails:** you have changed files in that folder. Commit or undo your changes, then update again.
-
-## Docker
+On a Debian host with Docker and the Compose plugin, install the systemd service:
 
 ```sh
-docker build -t lostcity .
-docker run -it -v lostcity:/opt/server -p 8888:8888 -p 127.0.0.1:8898:8898 -p 43594:43594 lostcity
+scp install-service.sh docker-compose.yml root@host:/tmp/ && ssh root@host /tmp/install-service.sh
+systemctl start lostcity
 ```
 
-Open http://localhost:8898/setup when the terminal says to continue setup.
+The service keeps its compose file in `/etc/lostcity` and save data in `/srv/lostcity/save`. To update to a newly published image:
+
+```sh
+cd /etc/lostcity && docker compose pull && systemctl restart lostcity
+```
+
+To build and run locally instead, change the save volume in `docker-compose.yml` to a local folder and run `docker compose up --build`.
+
+Ports: 8888 for the web client, 43594 for the Java client, 8898 for the management page.
+
+## Changing version
+
+1. Point `ENGINE_REF`, `CONTENT_REF` and `WEBCLIENT_REF` in the `Dockerfile` at the head of each repo's branch for that revision (`git ls-remote https://github.com/LostCityRS/Engine-TS refs/heads/<rev>`).
+2. Set `engine.revision` in `config/world.json` to the same revision.
+3. Check that every patch in `patches/` still applies.
+
+Back up `/srv/lostcity/save` before moving a live world to a new version.
 
 > [!TIP]
 > If you're using VS Code (recommended), [we have an extension to install on the marketplace.](https://marketplace.visualstudio.com/items?itemName=2004scape.runescriptlanguage)
