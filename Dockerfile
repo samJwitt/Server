@@ -10,10 +10,10 @@ ARG BUN_IMAGE=oven/bun:1
 FROM alpine/git:latest AS src
 
 ARG REPO_ORG=https://github.com/LostCityRS
-# rev 274
-ARG ENGINE_REF=1d25566cb53e7af1b1cb18ade8af996316c19614
-ARG CONTENT_REF=2b62ae68dfed02b441bae47987a01d6bcbaeb358
-ARG WEBCLIENT_REF=7d6ca61abda277cfed87d542e9e4aa3fe383b38d
+# rev 289
+ARG ENGINE_REF=407eacb13a03237e8c07f49f3725e04fe7e00d40
+ARG CONTENT_REF=24911c335772288cc8cf18e1b3d886d72261bf4f
+ARG WEBCLIENT_REF=55331b2c18ab3769c0130d7f34cc2df5fef12225
 
 COPY patches/ /patches/
 COPY --chmod=755 docker/fetch.sh /usr/local/bin/fetch
